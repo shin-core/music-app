@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Spinner, ToggleGroup } from "tamagui";
 import { useAuthenticationContext } from "../provider";
-import { H1, Label, Text } from "../../Global/helpers/text";
+import { H1, H2, Label, Text } from "../../Global/helpers/text";
 import Button from "../../Global/helpers/button";
 import _ from "lodash";
-import { useUserViews } from "../../../api/queries/libraries";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Client from "../../../api/client";
-import { useJellifyContext } from "../../../components/provider";
+import { useJellifyContext } from "../../provider";
 import { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { QueryKeys } from "../../../enums/query-keys";
+import { fetchUserViews } from "../../../api/queries/functions/libraries";
+import { useQuery } from "@tanstack/react-query";
 
 export default function ServerLibrary(): React.JSX.Element {
 
@@ -19,7 +21,10 @@ export default function ServerLibrary(): React.JSX.Element {
     const [libraryId, setLibraryId] = useState<string | undefined>(undefined);
     const [playlistLibrary, setPlaylistLibrary] = useState<BaseItemDto | undefined>(undefined);
 
-    const { data : libraries, isError, isPending, isSuccess, refetch } = useUserViews();
+    const { data : libraries, isError, isPending, isSuccess, refetch } = useQuery({
+        queryKey: [QueryKeys.UserViews],
+        queryFn: () => fetchUserViews()
+    });;
 
     useEffect(() => {
         if (!isPending && isSuccess)
@@ -31,7 +36,7 @@ export default function ServerLibrary(): React.JSX.Element {
 
     return (
         <SafeAreaView>
-            <H1>Select Music Library</H1>
+            <H2>Select Music Library</H2>
 
             { isPending ? (
                 <Spinner size="large" />
@@ -52,12 +57,7 @@ export default function ServerLibrary(): React.JSX.Element {
                                     value={library.Id!} 
                                     aria-label={library.Name!}
                                 >
-                                    <Label
-                                        htmlFor={library.Id!} 
-                                        size="$2"
-                                    >
-                                        {library.Name ?? "Unnamed Library"}
-                                    </Label>
+                                    <Text>{library.Name ?? "Unnamed Library"}</Text>
                                 </ToggleGroup.Item>
                             )
                         })
@@ -75,8 +75,8 @@ export default function ServerLibrary(): React.JSX.Element {
                         musicLibraryId: libraryId!,
                         musicLibraryName: libraries?.filter((library) => library.Id == libraryId)[0].Name ?? "No library name",
                         musicLibraryPrimaryImageId: libraries?.filter((library) => library.Id == libraryId)[0].ImageTags!.Primary,
-                        playlistLibraryId: playlistLibrary!.Id!,
-                        playlistLibraryPrimaryImageId: playlistLibrary!.ImageTags!.Primary,
+                        playlistLibraryId: playlistLibrary?.Id!,
+                        playlistLibraryPrimaryImageId: playlistLibrary?.ImageTags!.Primary,
                     });
                     setLoggedIn(true);
                 }}>
